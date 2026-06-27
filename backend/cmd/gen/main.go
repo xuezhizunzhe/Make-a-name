@@ -70,38 +70,134 @@ func main() {
 		genMeme(s, client, surnames, *n)
 	case "elegant":
 		genElegant(s, client, *n, *rounds)
+	case "rejudge":
+		genRejudge(s, client)
 	default:
 		log.Fatalf("未知 type: %s", *typ)
 	}
 }
 
-// genMeme 生成"撞名梗"名字（游戏角色/历史名人/体育明星等），不走拼音闸门，需人工把关。
+// genMeme 生成"撞名梗"名字：豆包生成 → AI 评委复审 → 入库。
 func genMeme(s *store.Store, client *ark.Client, surnames []string, n int) {
-	total, added := 0, 0
+	totalGen, totalPass, added := 0, 0, 0
 	for _, sn := range surnames {
 		out, err := client.Chat(memePrompt(sn, n))
 		if err != nil {
 			log.Printf("姓「%s」生成失败: %v", sn, err)
 			continue
 		}
-		items := parseItems(out)
-		ins := 0
-		for _, it := range items {
-			name := strings.TrimSpace(it.Name)
-			if name == "" || !strings.HasPrefix(name, sn) {
-				continue
+		// 基础过滤：必须以该姓开头
+		var cands []genItem
+		for _, it := range parseItems(out) {
+			if name := strings.TrimSpace(it.Name); name != "" && strings.HasPrefix(name, sn) {
+				cands = append(cands, genItem{Name: name, Gag: strings.TrimSpace(it.Gag)})
 			}
-			ok, err := s.AddFunnyName(sn, name, strings.TrimSpace(it.Gag))
-			if err != nil || !ok {
-				continue
-			}
-			ins++
 		}
-		total += len(items)
+		// AI 评委复审：剔除编造/冷门/冠错姓
+		kept := judgeMemeNames(client, sn, cands)
+		ins := 0
+		for _, it := range kept {
+			ok, err := s.AddFunnyName(sn, it.Name, it.Gag)
+			if err == nil && ok {
+				ins++
+			}
+		}
+		totalGen += len(cands)
+		totalPass += len(kept)
 		added += ins
-		log.Printf("姓「%s」梗名：生成 %d，新增入库 %d", sn, len(items), ins)
+		log.Printf("姓「%s」梗名：生成 %d → 评委通过 %d → 入库 %d", sn, len(cands), len(kept), ins)
 	}
-	log.Printf("=== 梗名完成：共生成 %d，新增入库 %d（建议人工抽查）===", total, added)
+	log.Printf("=== 梗名完成：生成 %d，评委通过 %d，新增入库 %d ===", totalGen, totalPass, added)
+}
+
+// judgeKeep 让豆包当评委复审一批名字，返回"保留名单"(名->出处)。
+// 第二个返回值为 false 表示评委调用/解析失败 —— 调用方据此选择不删/不入，保证安全。
+func judgeKeep(client *ark.Client, surname string, names []string) (map[string]string, bool) {
+	if len(names) == 0 {
+		return map[string]string{}, true
+	}
+	out, err := client.Chat(judgePrompt(surname, names))
+	if err != nil {
+		return nil, false
+	}
+	kept := parseItems(out)
+	if len(kept) == 0 {
+		return nil, false // 解析失败或空 → 视为失败
+	}
+	m := map[string]string{}
+	for _, k := range kept {
+		m[strings.TrimSpace(k.Name)] = strings.TrimSpace(k.Gag)
+	}
+	return m, true
+}
+
+// judgeMemeNames 生成阶段复审：只保留通过评委的候选。
+func judgeMemeNames(client *ark.Client, surname string, cands []genItem) []genItem {
+	if len(cands) == 0 {
+		return nil
+	}
+	names := make([]string, len(cands))
+	for i, c := range cands {
+		names[i] = c.Name
+	}
+	keep, ok := judgeKeep(client, surname, names)
+	if !ok {
+		log.Printf("  姓「%s」评委失败，本批跳过", surname)
+		return nil
+	}
+	var result []genItem
+	for _, c := range cands {
+		if gag, in := keep[c.Name]; in {
+			if gag == "" {
+				gag = c.Gag
+			}
+			result = append(result, genItem{Name: c.Name, Gag: gag})
+		}
+	}
+	return result
+}
+
+// genRejudge 复审库里已有的梗名，删掉编造/冠错姓的旧 dud（评委失败则跳过不删）。
+func genRejudge(s *store.Store, client *ark.Client) {
+	all, err := s.MemeFunnyNames()
+	if err != nil {
+		log.Fatalf("查询梗名失败: %v", err)
+	}
+	bySurname := map[string][]string{}
+	for _, n := range all {
+		bySurname[n.Surname] = append(bySurname[n.Surname], n.FullName)
+	}
+	totalDel := 0
+	for sn, names := range bySurname {
+		keep, ok := judgeKeep(client, sn, names)
+		if !ok {
+			log.Printf("姓「%s」评委失败，跳过（不删）", sn)
+			continue
+		}
+		var toDel []string
+		for _, nm := range names {
+			if _, in := keep[nm]; !in {
+				toDel = append(toDel, nm)
+			}
+		}
+		if len(toDel) == 0 {
+			continue
+		}
+		del, _ := s.DeleteFunnyNames(toDel)
+		totalDel += int(del)
+		log.Printf("姓「%s」：%d 个 → 保留 %d，删除 %d", sn, len(names), len(names)-int(del), del)
+	}
+	log.Printf("=== 复审完成：共删除旧 dud %d 个 ===", totalDel)
+}
+
+func judgePrompt(surname string, names []string) string {
+	return fmt.Sprintf(`你是极其严格的名人/角色核查员。下面是一批"姓%s的撞名梗"候选名字。请逐个核查，【只保留】同时满足以下两条的：
+1. 对应一个【真实存在且广为人知】的人物/角色/经典梗（游戏角色、历史或三国名人、影视角色、知名运动员、经典网络梗）。
+2. 该人物/角色的姓氏【确实就是「%s」】。例如"王姚明"必须剔除——姚明姓姚不姓王。
+凡是编造的、冷门到大众不认识的、把别人硬冠上"%s"姓的，一律剔除。宁严勿松，没把握就删。
+候选名单：%s
+只返回保留下来的，JSON 数组，每个带简短出处：[{"name":"李白","gag":"王者荣耀英雄/唐代诗人"}]，不要任何多余文字。`,
+		surname, surname, surname, strings.Join(names, "、"))
 }
 
 func genFunny(s *store.Store, client *ark.Client, surnames []string, n int) {
@@ -212,9 +308,17 @@ func funnyPrompt(surname string, n int) string {
 [{"name":"%s所谓","gag":"无所谓"}]`, surname, n, surname, n, surname, surname)
 }
 
+// referenceMaterial 当下热门素材（联网检索 + 经典），注入 prompt 弥补模型知识盲区。
+const referenceMaterial = `【可参考的热门素材】
+- 王者荣耀英雄：李白、韩信、孙悟空、孙尚香、张飞、刘备、貂蝉、妲己、后羿、鲁班七号、诸葛亮、司马懿、蔡文姬、上官婉儿、公孙离、百里守约、百里玄策、杨玉环、杨戬、钟无艳、东皇太一、花木兰、关羽、黄忠、马超、赵云、周瑜、大乔、小乔、李元芳、沈梦溪、米莱狄、裴擒虎。
+- 原神角色：钟离、胡桃、雷电将军、甘雨、魈、凝光、行秋、香菱、神里绫华、八重神子、申鹤、云堇、白术、夜兰、迪卢克。
+- 经典梗/影视：王司徒（"我从未见过有如此厚颜无耻之人"）、刘华强（征服）、赵四（乡村爱情）、刘姥姥（红楼梦）、孙悟饭（龙珠）。
+- 体育：姚明、孙杨、刘翔、李娜、林丹。`
+
 func memePrompt(surname string, n int) string {
 	return fmt.Sprintf(`你是网络文化达人。请为姓「%s」想出【最多】%d 个"撞名梗"名字——孩子姓「%s」，名字恰好撞上大家熟悉的人物/角色，让人会心一笑"哈哈孩子叫这个"。
 来源可以是：游戏角色（原神/英雄联盟/王者荣耀）、历史或三国名人、影视角色、体育明星、经典网络梗。
+%s
 要求：
 1. 名字必须以「%s」开头，整体是大家【耳熟能详】的人物/角色/梗。
 2. 优先用【经久不衰】的经典（如李白、孙悟空、钟离、姚明），少用可能很快过气的当下热梗。
@@ -222,7 +326,7 @@ func memePrompt(surname string, n int) string {
 4. 想不出贴切的就少给几个，宁缺毋滥。
 5. 每个配一句说明它出自哪（如"王者荣耀英雄""原神角色""三国名将""NBA球星"）。
 只返回 JSON 数组，不要解释、不要代码块标记，格式严格如下：
-[{"name":"李白","gag":"王者荣耀英雄 / 唐代诗人"}]`, surname, n, surname, surname)
+[{"name":"李白","gag":"王者荣耀英雄 / 唐代诗人"}]`, surname, n, surname, referenceMaterial, surname)
 }
 
 func elegantPrompt(n int) string {

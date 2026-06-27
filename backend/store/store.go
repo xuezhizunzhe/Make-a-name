@@ -174,6 +174,24 @@ func (s *Store) AddElegantName(givenName, gag string) (bool, error) {
 	return res.RowsAffected > 0, res.Error
 }
 
+// MemeFunnyNames 取所有"梗名"（gag 像出处说明，区别于谐音梗），用于评委复审。
+func (s *Store) MemeFunnyNames() ([]model.NameFunny, error) {
+	var ns []model.NameFunny
+	err := s.db.Where("gag REGEXP ?",
+		"英雄|角色|名将|三国|原神|球星|演义|动漫|电视剧|球员|歌手|历史人物|小说|游戏|影视|NBA|足球|篮球|武将|诗人|医药|药王|将领|皇帝|公主|歌手|主角").
+		Find(&ns).Error
+	return ns, err
+}
+
+// DeleteFunnyNames 按全名批量删除谐音/梗名，返回删除条数。
+func (s *Store) DeleteFunnyNames(names []string) (int64, error) {
+	if len(names) == 0 {
+		return 0, nil
+	}
+	res := s.db.Where("full_name IN ?", names).Delete(&model.NameFunny{})
+	return res.RowsAffected, res.Error
+}
+
 // History 用户历史测算记录。
 func (s *Store) History(userID uint, limit int) ([]model.ResultRecord, error) {
 	var rs []model.ResultRecord
