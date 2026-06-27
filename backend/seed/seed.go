@@ -1,5 +1,5 @@
 // Package seed 写入种子数据。
-// 结构数据（档位/题库/模板）首次建库时写入；内容数据（名字/谐音/用字）增量补齐。
+// 结构数据（档位/模板/全局参数）首次建库写入；内容数据（题库/名字/谐音/用字）增量补齐。
 // 正式内容后续通过离线造库脚本 / DBeaver 持续丰富，不改代码。
 package seed
 
@@ -19,7 +19,7 @@ func Run(s *store.Store) error {
 	return ensureContent(db)
 }
 
-// seedStructural 档位/解读模板/题库/全局参数：仅首次建库写入。
+// seedStructural 档位/解读模板/全局参数：仅首次建库写入。
 func seedStructural(db *gorm.DB) error {
 	var n int64
 	db.Model(&model.Tier{}).Count(&n)
@@ -52,52 +52,15 @@ func seedStructural(db *gorm.DB) error {
 		return err
 	}
 
-	questions := []model.Question{
-		{Category: 2, Content: "第一次对 TA 动心，是因为？", IsBasic: true, SortOrder: 1, Enabled: true, Options: []model.QuestionOption{
-			{Content: "谈吐气质，越聊越投缘", ScoreMatch: 15, ScorePoetic: 10, Enabled: true},
-			{Content: "颜值，纯纯外貌协会", ScoreMatch: 8, Enabled: true},
-			{Content: "TA 当时正在干一件特别离谱的事", ScoreMatch: 5, ScoreFunny: 10, Enabled: true},
-			{Content: "不知道，反正莫名其妙就上头了", ScoreMatch: 10, ScoreFunny: 5, Enabled: true},
-		}},
-		{Category: 1, Content: "给孩子取名你最看重？", IsBasic: true, SortOrder: 2, Enabled: true, Options: []model.QuestionOption{
-			{Content: "有文化有出处，最好能写进诗里", ScorePoetic: 15, Enabled: true},
-			{Content: "好听顺口就行", ScorePoetic: 8, Enabled: true},
-			{Content: "独一无二，绝不撞名", ScorePoetic: 3, ScoreFunny: 5, Enabled: true},
-			{Content: "能当梗、好玩最重要", ScoreFunny: 15, Enabled: true},
-		}},
-		{Category: 3, Content: "你俩相处更像？", IsBasic: true, SortOrder: 3, Enabled: true, Options: []model.QuestionOption{
-			{Content: "灵魂伴侣，一个眼神就懂", ScoreMatch: 20, Enabled: true},
-			{Content: "互补搭子，你弱我强、我弱你强", ScoreMatch: 12, ScorePoetic: 5, Enabled: true},
-			{Content: "欢喜冤家，一天不斗嘴浑身难受", ScoreMatch: 8, ScoreFunny: 8, Enabled: true},
-			{Content: "塑料情/纯整活，认真你就输了", ScoreMatch: 2, ScoreFunny: 15, Enabled: true},
-		}},
-		{Category: 2, Content: "用一种食物形容 TA？", IsBasic: false, SortOrder: 4, Enabled: true, Options: []model.QuestionOption{
-			{Content: "一杯温茶，回甘绵长", ScoreMatch: 5, ScorePoetic: 12, Enabled: true},
-			{Content: "一块巧克力，甜到上头", ScoreMatch: 8, Enabled: true},
-			{Content: "一颗跳跳糖，啪啪炸嘴", ScoreFunny: 8, Enabled: true},
-			{Content: "老干妈拌饭，离了不行又说不上哪好", ScoreMatch: 10, ScoreFunny: 10, Enabled: true},
-		}},
-		{Category: 3, Content: "吵架后谁先低头？", IsBasic: false, SortOrder: 5, Enabled: true, Options: []model.QuestionOption{
-			{Content: "不存在吵架，我俩从不红脸", ScoreMatch: 15, Enabled: true},
-			{Content: "永远是更爱的那个先服软", ScoreMatch: 10, ScorePoetic: 5, Enabled: true},
-			{Content: "看心情，反正最后都能和好", ScoreMatch: 8, Enabled: true},
-			{Content: "谁先饿谁先低头", ScoreMatch: 5, ScoreFunny: 10, Enabled: true},
-		}},
-	}
-	if err := db.Create(&questions).Error; err != nil {
-		return err
-	}
-
 	configs := []model.SysConfig{
 		{K: "fallback_elegant_name", V: "知许", Note: "极端兜底名（无任何可抽时）"},
-		{K: "version", V: "seed-v2", Note: "种子数据版本"},
+		{K: "version", V: "seed-v3", Note: "种子数据版本"},
 	}
 	return db.Create(&configs).Error
 }
 
-// ensureContent 增量补齐内容池：已存在的跳过、缺失的插入（按自然键判重）。
+// ensureContent 增量补齐内容池：已存在的跳过、缺失的插入。
 func ensureContent(db *gorm.DB) error {
-	// 用字诗意度（按 ch 判重，缺失才插入）
 	for _, c := range charScores() {
 		var existing model.CharScore
 		if err := db.Where(model.CharScore{Ch: c.Ch}).Attrs(model.CharScore{Score: c.Score}).
@@ -105,7 +68,6 @@ func ensureContent(db *gorm.DB) error {
 			return err
 		}
 	}
-	// 优美名（按给名判重）
 	for _, n := range elegantNames() {
 		var existing model.NameElegant
 		if err := db.Where(model.NameElegant{GivenName: n.GivenName}).Attrs(n).
@@ -113,11 +75,22 @@ func ensureContent(db *gorm.DB) error {
 			return err
 		}
 	}
-	// 谐音梗（按全名判重）
 	for _, n := range funnyNames() {
 		var existing model.NameFunny
 		if err := db.Where(model.NameFunny{FullName: n.FullName}).Attrs(n).
 			FirstOrCreate(&existing).Error; err != nil {
+			return err
+		}
+	}
+	// 题库（按题干判重，缺失才连同选项一起插入）
+	for _, q := range questionBank() {
+		var existing model.Question
+		err := db.Where("content = ?", q.Content).First(&existing).Error
+		if err == gorm.ErrRecordNotFound {
+			if err := db.Create(&q).Error; err != nil {
+				return err
+			}
+		} else if err != nil {
 			return err
 		}
 	}
@@ -170,7 +143,6 @@ func elegantNames() []model.NameElegant {
 }
 
 func funnyNames() []model.NameFunny {
-	// surname → 谐音全名列表
 	groups := map[string][]string{
 		"吴": {"吴所谓", "吴语伦比", "吴中生有", "吴恶不作", "吴理取闹"},
 		"王": {"王者归来", "王老吉", "王富贵", "王喜蛋"},
@@ -223,4 +195,73 @@ func funnyNames() []model.NameFunny {
 		}
 	}
 	return out
+}
+
+// questionBank 题库总池（15 题，运行时随机抽 5）。Category：1=自己 2=对方 3=关系。
+func questionBank() []model.Question {
+	opt := func(c string, m, p, f int) model.QuestionOption {
+		return model.QuestionOption{Content: c, ScoreMatch: m, ScorePoetic: p, ScoreFunny: f, Enabled: true}
+	}
+	return []model.Question{
+		{Category: 2, Content: "第一次对 TA 动心，是因为？", IsBasic: true, SortOrder: 1, Enabled: true, Options: []model.QuestionOption{
+			opt("谈吐气质，越聊越投缘", 15, 10, 0), opt("颜值，纯纯外貌协会", 8, 0, 0),
+			opt("TA 当时正在干一件特别离谱的事", 5, 0, 10), opt("不知道，反正莫名其妙就上头了", 10, 0, 5),
+		}},
+		{Category: 1, Content: "给孩子取名你最看重？", IsBasic: true, SortOrder: 2, Enabled: true, Options: []model.QuestionOption{
+			opt("有文化有出处，最好能写进诗里", 0, 15, 0), opt("好听顺口就行", 0, 8, 0),
+			opt("独一无二，绝不撞名", 0, 3, 5), opt("能当梗、好玩最重要", 0, 0, 15),
+		}},
+		{Category: 3, Content: "你俩相处更像？", IsBasic: true, SortOrder: 3, Enabled: true, Options: []model.QuestionOption{
+			opt("灵魂伴侣，一个眼神就懂", 20, 0, 0), opt("互补搭子，你弱我强、我弱你强", 12, 5, 0),
+			opt("欢喜冤家，一天不斗嘴浑身难受", 8, 0, 8), opt("塑料情/纯整活，认真你就输了", 2, 0, 15),
+		}},
+		{Category: 2, Content: "用一种食物形容 TA？", IsBasic: false, SortOrder: 4, Enabled: true, Options: []model.QuestionOption{
+			opt("一杯温茶，回甘绵长", 5, 12, 0), opt("一块巧克力，甜到上头", 8, 0, 0),
+			opt("一颗跳跳糖，啪啪炸嘴", 0, 0, 8), opt("老干妈拌饭，离了不行又说不上哪好", 10, 0, 10),
+		}},
+		{Category: 3, Content: "吵架后谁先低头？", IsBasic: false, SortOrder: 5, Enabled: true, Options: []model.QuestionOption{
+			opt("不存在吵架，我俩从不红脸", 15, 0, 0), opt("永远是更爱的那个先服软", 10, 5, 0),
+			opt("看心情，反正最后都能和好", 8, 0, 0), opt("谁先饿谁先低头", 5, 0, 10),
+		}},
+		{Category: 3, Content: "周末你俩更可能在干嘛？", IsBasic: false, SortOrder: 6, Enabled: true, Options: []model.QuestionOption{
+			opt("一起窝着看一部老电影", 15, 8, 0), opt("各玩各的手机但黏在一起", 10, 0, 0),
+			opt("出门探店、到处暴走", 8, 3, 0), opt("大概率在为去哪吃而吵架", 3, 0, 12),
+		}},
+		{Category: 2, Content: "TA 最让你心动的瞬间？", IsBasic: false, SortOrder: 7, Enabled: true, Options: []model.QuestionOption{
+			opt("认真做事时的侧脸", 12, 10, 0), opt("笑起来的样子", 10, 5, 0),
+			opt("偷吃被抓包还嘴硬", 6, 0, 10), opt("忘了，反正看哪都顺眼", 12, 0, 4),
+		}},
+		{Category: 1, Content: "你是个怎样的恋人？", IsBasic: false, SortOrder: 8, Enabled: true, Options: []model.QuestionOption{
+			opt("细水长流型，稳", 12, 8, 0), opt("热烈直球型，爱就大声说", 10, 0, 0),
+			opt("嘴硬心软型，傲娇", 6, 0, 8), opt("抽象型，全靠对方接梗", 3, 0, 14),
+		}},
+		{Category: 3, Content: "你俩的爱情更像哪种剧？", IsBasic: false, SortOrder: 9, Enabled: true, Options: []model.QuestionOption{
+			opt("细腻文艺片", 6, 14, 0), opt("甜宠偶像剧", 10, 0, 0),
+			opt("沙雕喜剧", 8, 0, 12), opt("悬疑剧，下一秒不知道咋样", 3, 0, 12),
+		}},
+		{Category: 2, Content: "如果 TA 是种动物？", IsBasic: false, SortOrder: 10, Enabled: true, Options: []model.QuestionOption{
+			opt("一只优雅的猫", 5, 12, 0), opt("一条黏人的狗狗", 12, 0, 0),
+			opt("一只闹腾的猴", 0, 0, 10), opt("一头倔驴", 5, 0, 10),
+		}},
+		{Category: 1, Content: "你理想中孩子的样子？", IsBasic: false, SortOrder: 11, Enabled: true, Options: []model.QuestionOption{
+			opt("知书达理，腹有诗书", 0, 15, 0), opt("健康快乐就好", 10, 5, 0),
+			opt("机灵古怪，鬼点子多", 0, 0, 10), opt("长得像我，性格随 TA 最好", 8, 0, 6),
+		}},
+		{Category: 3, Content: "你俩谁管钱？", IsBasic: false, SortOrder: 12, Enabled: true, Options: []model.QuestionOption{
+			opt("一起管，公开透明", 14, 0, 0), opt("谁会管谁管，互相信任", 12, 0, 0),
+			opt("我管，TA 乱花", 6, 0, 6), opt("谁有钱谁请客，潇洒", 5, 0, 10),
+		}},
+		{Category: 2, Content: "TA 的口头禅最可能是？", IsBasic: false, SortOrder: 13, Enabled: true, Options: []model.QuestionOption{
+			opt("「都听你的」", 14, 0, 0), opt("「宝宝～」", 10, 0, 0),
+			opt("「随便、无所谓」", 5, 0, 8), opt("「你是不是傻」", 4, 0, 12),
+		}},
+		{Category: 3, Content: "异地一周，你俩会？", IsBasic: false, SortOrder: 14, Enabled: true, Options: []model.QuestionOption{
+			opt("每天视频道晚安", 15, 6, 0), opt("想起来才聊两句", 6, 0, 0),
+			opt("比赛谁先憋不住找对方", 8, 0, 8), opt("各自快乐，回来再说", 4, 0, 10),
+		}},
+		{Category: 1, Content: "选个词形容你的爱？", IsBasic: false, SortOrder: 15, Enabled: true, Options: []model.QuestionOption{
+			opt("细水长流", 8, 14, 0), opt("轰轰烈烈", 10, 4, 0),
+			opt("相爱相杀", 6, 0, 10), opt("这都能算爱？", 2, 0, 14),
+		}},
+	}
 }

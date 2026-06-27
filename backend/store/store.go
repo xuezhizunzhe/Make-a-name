@@ -2,6 +2,8 @@
 package store
 
 import (
+	"math/rand"
+
 	"makeaname/model"
 
 	"gorm.io/driver/mysql"
@@ -66,6 +68,19 @@ func (s *Store) ListQuestions(onlyBasic bool) ([]model.Question, error) {
 		Preload("Options", "enabled = ?", true).
 		Find(&qs).Error
 	return qs, err
+}
+
+// RandomQuestions 从题库随机抽 n 道（含启用的选项），Go 内打乱、与数据库无关。
+func (s *Store) RandomQuestions(n int) ([]model.Question, error) {
+	qs, err := s.ListQuestions(false)
+	if err != nil {
+		return nil, err
+	}
+	rand.Shuffle(len(qs), func(i, j int) { qs[i], qs[j] = qs[j], qs[i] })
+	if n > 0 && len(qs) > n {
+		qs = qs[:n]
+	}
+	return qs, nil
 }
 
 // OptionsByIDs 按 id 批量取选项（用于评分）。

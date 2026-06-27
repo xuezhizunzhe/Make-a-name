@@ -7,8 +7,8 @@ Page({
   },
 
   onLoad() {
-    // 暂取全部题目（含深度题），让各档位都可触达；渐进式「先3后3」留待后续
-    req.get('/questions?scope=full')
+    // 每次从题库随机抽 5 题，重复测更有新鲜感
+    req.get('/questions')
       .then(qs => this.setData({ questions: qs || [] }))
       .catch(() => wx.showToast({ title: '题目加载失败', icon: 'none' }))
   },
