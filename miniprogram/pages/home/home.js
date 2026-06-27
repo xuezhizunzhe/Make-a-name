@@ -1,12 +1,17 @@
 Page({
   data: {
-    surnameA: '', nameA: '',
-    surnameB: '', nameB: '',
-    childSurname: 'A' // A=随你 B=随TA
+    nameA: '', nameB: '',
+    surnameA: '', surnameB: '', // 实时取首字作为姓，用于展示
+    childSurname: 'A'           // A=随你 B=随TA
   },
 
   onInput(e) {
-    this.setData({ [e.currentTarget.dataset.k]: e.detail.value })
+    const k = e.currentTarget.dataset.k
+    const v = e.detail.value
+    const patch = { [k]: v }
+    if (k === 'nameA') patch.surnameA = v ? v.charAt(0) : ''
+    if (k === 'nameB') patch.surnameB = v ? v.charAt(0) : ''
+    this.setData(patch)
   },
 
   pickSurname(e) {
@@ -15,17 +20,21 @@ Page({
 
   start() {
     const d = this.data
-    if (!d.surnameA || !d.surnameB) {
-      wx.showToast({ title: '两边的姓都要填哦', icon: 'none' })
+    if (!d.nameA || !d.nameB) {
+      wx.showToast({ title: '两边名字都要填哦', icon: 'none' })
       return
     }
+    // 拆姓名：首字为姓，其余为名
+    const surnameA = d.nameA.charAt(0)
+    const givenA = d.nameA.slice(1)
+    const surnameB = d.nameB.charAt(0)
+    const givenB = d.nameB.slice(1)
+
     const app = getApp()
     app.globalData.form = {
-      surnameA: d.surnameA,
-      nameA: d.nameA,
-      surnameB: d.surnameB,
-      nameB: d.nameB,
-      childSurname: d.childSurname === 'A' ? d.surnameA : d.surnameB,
+      surnameA, nameA: givenA,
+      surnameB, nameB: givenB,
+      childSurname: d.childSurname === 'A' ? surnameA : surnameB,
       answers: []
     }
     wx.navigateTo({ url: '/pages/quiz/quiz' })

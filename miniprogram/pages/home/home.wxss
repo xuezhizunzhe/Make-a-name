@@ -29,30 +29,32 @@
   box-shadow: 0 8rpx 30rpx rgba(255, 150, 165, 0.15);
 }
 
-.row {
+.field {
   display: flex;
-  gap: 20rpx;
+  flex-direction: column;
+}
+.flabel {
+  font-size: 26rpx;
+  color: #999;
+  margin-bottom: 14rpx;
+  padding-left: 6rpx;
 }
 .inp {
-  flex: 1;
   background: #fbf3f4;
   border-radius: 16rpx;
-  height: 92rpx;
+  height: 96rpx;
   padding: 0 28rpx;
-  font-size: 32rpx;
-}
-.inp-s {
-  flex: 0 0 140rpx;
+  font-size: 34rpx;
 }
 
 .heart {
   text-align: center;
   font-size: 40rpx;
-  margin: 24rpx 0;
+  margin: 28rpx 0;
 }
 
 .pick {
-  margin-top: 40rpx;
+  margin-top: 44rpx;
 }
 .pick-label {
   font-size: 28rpx;
