@@ -1,23 +1,32 @@
-// Package seed 首次启动时把「内容验证 demo」的种子数据写入数据库（幂等）。
+// Package seed 写入种子数据。
+// 结构数据（档位/题库/模板）首次建库时写入；内容数据（名字/谐音/用字）增量补齐。
 // 正式内容后续通过离线造库脚本 / DBeaver 持续丰富，不改代码。
 package seed
 
 import (
 	"makeaname/model"
 	"makeaname/store"
+
+	"gorm.io/gorm"
 )
 
-// Run 幂等写入种子数据：已有档位则跳过。
+// Run 写入/补齐种子数据。
 func Run(s *store.Store) error {
 	db := s.DB()
+	if err := seedStructural(db); err != nil {
+		return err
+	}
+	return ensureContent(db)
+}
 
+// seedStructural 档位/解读模板/题库/全局参数：仅首次建库写入。
+func seedStructural(db *gorm.DB) error {
 	var n int64
 	db.Model(&model.Tier{}).Count(&n)
 	if n > 0 {
-		return nil // 已初始化
+		return nil
 	}
 
-	// ---------- 档位（先建，后面模板要引用其 ID）----------
 	tiers := []model.Tier{
 		{Label: "天作之合·神仙眷侣", Emoji: "💍", MinScore: 50, MaxScore: 9999, JudgeText: "教科书级的般配", ElegantRatio: 90, SsrBonus: 10, SortOrder: 1},
 		{Label: "佳偶天成", Emoji: "✨", MinScore: 35, MaxScore: 49, JudgeText: "互补又合拍", ElegantRatio: 70, SsrBonus: 8, SortOrder: 2},
@@ -29,7 +38,6 @@ func Run(s *store.Store) error {
 	}
 	tBest, tGood, tFun, tCrash := tiers[0].ID, tiers[1].ID, tiers[2].ID, tiers[3].ID
 
-	// ---------- 解读模板（占位符 {child_name}{name_a}{name_b}）----------
 	templates := []model.InterpretTemplate{
 		{TierID: tBest, Style: 1, Enabled: true, Template: "你俩皆是温润有诗意的人，灵魂同频。孩子承二位之雅——名「{child_name}」，清如辞赋，温润有节。SSR 级好名，建议直接收藏。"},
 		{TierID: tBest, Style: 2, Enabled: true, Template: "你俩契合拉满，奈何孩子随了你们的脑回路——叫「{child_name}」，主打一个快乐第一。"},
@@ -44,7 +52,6 @@ func Run(s *store.Store) error {
 		return err
 	}
 
-	// ---------- 题库 + 选项（赋分）----------
 	questions := []model.Question{
 		{Category: 2, Content: "第一次对 TA 动心，是因为？", IsBasic: true, SortOrder: 1, Enabled: true, Options: []model.QuestionOption{
 			{Content: "谈吐气质，越聊越投缘", ScoreMatch: 15, ScorePoetic: 10, Enabled: true},
@@ -81,80 +88,139 @@ func Run(s *store.Store) error {
 		return err
 	}
 
-	// ---------- 优美名池 ----------
-	elegant := []model.NameElegant{
-		{GivenName: "清辞", Rarity: 2, Weight: 4, Enabled: true},
-		{GivenName: "知许", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "温言", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "念慈", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "序白", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "亦珩", Rarity: 2, Weight: 4, Enabled: true},
-		{GivenName: "星阑", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "和煦", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "亭月", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "昭明", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "清晏", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "向晚", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "栖迟", Rarity: 2, Weight: 4, Enabled: true},
-		{GivenName: "宴礼", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "温恪", Rarity: 1, Weight: 10, Enabled: true},
-		{GivenName: "知南", Rarity: 1, Weight: 10, Enabled: true},
-	}
-	if err := db.Create(&elegant).Error; err != nil {
-		return err
-	}
-
-	// ---------- 用字诗意度（诗意字正分、土味字负分）----------
-	chars := []model.CharScore{
-		{Ch: "清", Score: 3}, {Ch: "辞", Score: 3}, {Ch: "知", Score: 2}, {Ch: "温", Score: 2},
-		{Ch: "言", Score: 2}, {Ch: "念", Score: 2}, {Ch: "慈", Score: 2}, {Ch: "亦", Score: 3},
-		{Ch: "菲", Score: 3}, {Ch: "珩", Score: 2}, {Ch: "星", Score: 2}, {Ch: "和", Score: 2},
-		{Ch: "煦", Score: 2}, {Ch: "昭", Score: 2}, {Ch: "晏", Score: 2}, {Ch: "序", Score: 2},
-		{Ch: "晚", Score: 1}, {Ch: "栖", Score: 2}, {Ch: "宴", Score: 1}, {Ch: "恪", Score: 2},
-		{Ch: "铁", Score: -4}, {Ch: "柱", Score: -4}, {Ch: "妞", Score: -4}, {Ch: "二", Score: -3},
-		{Ch: "狗", Score: -4}, {Ch: "蛋", Score: -3}, {Ch: "招", Score: -3}, {Ch: "娣", Score: -3},
-		{Ch: "栓", Score: -4}, {Ch: "翠", Score: -3}, {Ch: "毛", Score: -3}, {Ch: "丫", Score: -3},
-	}
-	if err := db.Create(&chars).Error; err != nil {
-		return err
-	}
-
-	// ---------- 姓氏谐音梗库 ----------
-	funny := []model.NameFunny{
-		{Surname: "吴", FullName: "吴所谓", Gag: "无所谓", SafetyLevel: 1, Weight: 12, Enabled: true},
-		{Surname: "吴", FullName: "吴语伦比", Gag: "无与伦比", SafetyLevel: 1, Weight: 8, Enabled: true},
-		{Surname: "吴", FullName: "吴中生有", Gag: "无中生有", SafetyLevel: 1, Weight: 6, Enabled: true},
-		{Surname: "吴", FullName: "吴恶不作", Gag: "无恶不作", SafetyLevel: 1, Weight: 5, Enabled: true},
-		{Surname: "吴", FullName: "吴理取闹", Gag: "无理取闹", SafetyLevel: 1, Weight: 5, Enabled: true},
-		{Surname: "王", FullName: "王者", Gag: "王者", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "王", FullName: "王老吉", Gag: "凉茶", SafetyLevel: 1, Weight: 8, Enabled: true},
-		{Surname: "王", FullName: "王喜蛋", Gag: "喜蛋", SafetyLevel: 1, Weight: 8, Enabled: true},
-		{Surname: "王", FullName: "王富贵", Gag: "富贵", SafetyLevel: 1, Weight: 8, Enabled: true},
-		{Surname: "刘", FullName: "刘连忘返", Gag: "流连忘返", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "刘", FullName: "刘芳百世", Gag: "流芳百世", SafetyLevel: 1, Weight: 8, Enabled: true},
-		{Surname: "刘", FullName: "刘光溢彩", Gag: "流光溢彩", SafetyLevel: 1, Weight: 8, Enabled: true},
-		{Surname: "杜", FullName: "杜子腾", Gag: "肚子疼", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "范", FullName: "范统", Gag: "饭桶", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "朱", FullName: "朱古力", Gag: "巧克力", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "高", FullName: "高富帅", Gag: "高富帅", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "马", FullName: "马到成功", Gag: "马到成功", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "白", FullName: "白富美", Gag: "白富美", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "钱", FullName: "钱多多", Gag: "钱多多", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "江", FullName: "江山如画", Gag: "江山如画", SafetyLevel: 1, Weight: 10, Enabled: true},
-		{Surname: "史", FullName: "史诗", Gag: "史诗", SafetyLevel: 1, Weight: 10, Enabled: true},
-	}
-	if err := db.Create(&funny).Error; err != nil {
-		return err
-	}
-
-	// ---------- 全局参数 ----------
 	configs := []model.SysConfig{
 		{K: "fallback_elegant_name", V: "知许", Note: "极端兜底名（无任何可抽时）"},
-		{K: "version", V: "seed-v1", Note: "种子数据版本"},
+		{K: "version", V: "seed-v2", Note: "种子数据版本"},
 	}
-	if err := db.Create(&configs).Error; err != nil {
-		return err
-	}
+	return db.Create(&configs).Error
+}
 
+// ensureContent 增量补齐内容池：已存在的跳过、缺失的插入（按自然键判重）。
+func ensureContent(db *gorm.DB) error {
+	// 用字诗意度（按 ch 判重，缺失才插入）
+	for _, c := range charScores() {
+		var existing model.CharScore
+		if err := db.Where(model.CharScore{Ch: c.Ch}).Attrs(model.CharScore{Score: c.Score}).
+			FirstOrCreate(&existing).Error; err != nil {
+			return err
+		}
+	}
+	// 优美名（按给名判重）
+	for _, n := range elegantNames() {
+		var existing model.NameElegant
+		if err := db.Where(model.NameElegant{GivenName: n.GivenName}).Attrs(n).
+			FirstOrCreate(&existing).Error; err != nil {
+			return err
+		}
+	}
+	// 谐音梗（按全名判重）
+	for _, n := range funnyNames() {
+		var existing model.NameFunny
+		if err := db.Where(model.NameFunny{FullName: n.FullName}).Attrs(n).
+			FirstOrCreate(&existing).Error; err != nil {
+			return err
+		}
+	}
 	return nil
+}
+
+func charScores() []model.CharScore {
+	pos := []string{"清", "辞", "知", "温", "言", "念", "慈", "亦", "菲", "珩", "星", "和", "煦", "昭", "晏", "序", "晚", "栖", "宴", "恪", "南", "屿", "舟", "衿", "渠", "卿", "乔", "初", "宁", "禾", "宛"}
+	neg := []string{"铁", "柱", "妞", "二", "狗", "蛋", "招", "娣", "栓", "翠", "毛", "丫", "富", "贵", "胖", "壮", "傻"}
+	var out []model.CharScore
+	seen := map[string]bool{}
+	for _, c := range pos {
+		if len([]rune(c)) != 1 || seen[c] {
+			continue
+		}
+		seen[c] = true
+		out = append(out, model.CharScore{Ch: c, Score: 2})
+	}
+	for _, c := range neg {
+		if seen[c] {
+			continue
+		}
+		seen[c] = true
+		out = append(out, model.CharScore{Ch: c, Score: -3})
+	}
+	return out
+}
+
+func elegantNames() []model.NameElegant {
+	ssr := []string{"清辞", "亦珩", "栖迟", "宴辞", "知遇", "南乔"}
+	normal := []string{
+		"知许", "温言", "念慈", "序白", "星阑", "和煦", "亭月", "昭明", "清晏", "向晚",
+		"宴礼", "温恪", "知南", "辞舟", "衿言", "问渠", "慎之", "长卿", "初屿", "宁川",
+		"禾宁", "宛清", "南絮", "屿安", "言之",
+	}
+	var out []model.NameElegant
+	for _, g := range ssr {
+		if len([]rune(g)) < 2 {
+			continue
+		}
+		out = append(out, model.NameElegant{GivenName: g, Rarity: 2, Weight: 4, Enabled: true})
+	}
+	for _, g := range normal {
+		if len([]rune(g)) < 2 {
+			continue
+		}
+		out = append(out, model.NameElegant{GivenName: g, Rarity: 1, Weight: 10, Enabled: true})
+	}
+	return out
+}
+
+func funnyNames() []model.NameFunny {
+	// surname → 谐音全名列表
+	groups := map[string][]string{
+		"吴": {"吴所谓", "吴语伦比", "吴中生有", "吴恶不作", "吴理取闹"},
+		"王": {"王者归来", "王老吉", "王富贵", "王喜蛋"},
+		"李": {"李想", "李所当然", "李直气壮"},
+		"张": {"张灯结彩", "张果老"},
+		"刘": {"刘连忘返", "刘芳百世", "刘光溢彩"},
+		"陈": {"陈鱼落雁", "陈默", "陈思"},
+		"杨": {"杨光", "杨帆"},
+		"赵": {"赵财进宝", "赵日天"},
+		"黄": {"黄金万两", "黄药师"},
+		"周": {"周到", "周末愉快"},
+		"徐": {"徐徐图之", "徐风"},
+		"孙": {"孙悟空", "孙红雷"},
+		"胡": {"胡说八道", "胡思乱想", "胡图图"},
+		"朱": {"朱古力", "朱穆朗玛", "朱一旦"},
+		"高": {"高富帅", "高光时刻"},
+		"林": {"林深见鹿", "林夕"},
+		"何": {"何弃疗", "何方神圣"},
+		"郭": {"郭嘉栋梁", "郭德纲"},
+		"罗": {"罗盘", "罗织成网"},
+		"梁": {"梁山伯", "梁上君子"},
+		"宋": {"宋江", "宋词"},
+		"郑": {"郑经", "郑能量", "郑大光明"},
+		"韩": {"韩信", "韩梅梅"},
+		"唐": {"唐僧", "唐伯虎"},
+		"冯": {"冯巩", "冯凶化吉"},
+		"于": {"于是乎", "鱼跃龙门"},
+		"董": {"董事长", "董永"},
+		"程": {"程序锦绣", "程功"},
+		"曹": {"曹操"},
+		"邓": {"邓紫棋"},
+		"许": {"许仙", "许愿成真"},
+		"彭": {"彭于晏", "彭湃"},
+		"吕": {"吕布"},
+		"范": {"范统", "范二"},
+		"马": {"马到成功", "马里奥"},
+		"白": {"白富美", "白给"},
+		"钱": {"钱多多", "钱途无量"},
+		"江": {"江山如画"},
+		"史": {"史诗"},
+		"沈": {"沈默", "沈鱼落雁"},
+		"苏": {"苏轼", "苏醒"},
+	}
+	var out []model.NameFunny
+	for surname, names := range groups {
+		for _, full := range names {
+			out = append(out, model.NameFunny{
+				Surname: surname, FullName: full, SafetyLevel: 1, Weight: 10, Enabled: true,
+			})
+		}
+	}
+	return out
 }
