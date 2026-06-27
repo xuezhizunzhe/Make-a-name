@@ -1,0 +1,31 @@
+<view class="page home">
+  <view class="hero">
+    <view class="hero-emoji">👶</view>
+    <view class="hero-title">你俩的孩子叫啥</view>
+    <view class="hero-sub">输入双方名字，测测契合度，抽个孩子名</view>
+  </view>
+
+  <view class="form">
+    <view class="row">
+      <input class="inp inp-s" placeholder="姓" maxlength="2" value="{{surnameA}}" data-k="surnameA" bindinput="onInput" />
+      <input class="inp" placeholder="你的名字" maxlength="6" value="{{nameA}}" data-k="nameA" bindinput="onInput" />
+    </view>
+
+    <view class="heart">❤️</view>
+
+    <view class="row">
+      <input class="inp inp-s" placeholder="姓" maxlength="2" value="{{surnameB}}" data-k="surnameB" bindinput="onInput" />
+      <input class="inp" placeholder="TA 的名字" maxlength="6" value="{{nameB}}" data-k="nameB" bindinput="onInput" />
+    </view>
+
+    <view class="pick">
+      <view class="pick-label">孩子随谁的姓？</view>
+      <view class="pick-opts">
+        <view class="pk {{childSurname==='A' ? 'pk-on' : ''}}" data-v="A" bindtap="pickSurname">随你（{{surnameA || '姓A'}}）</view>
+        <view class="pk {{childSurname==='B' ? 'pk-on' : ''}}" data-v="B" bindtap="pickSurname">随 TA（{{surnameB || '姓B'}}）</view>
+      </view>
+    </view>
+  </view>
+
+  <button class="btn-primary" bindtap="start">开始测算 →</button>
+</view>

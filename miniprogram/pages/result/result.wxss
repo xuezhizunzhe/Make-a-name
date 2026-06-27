@@ -1,0 +1,82 @@
+.result {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.card {
+  width: 100%;
+  background: linear-gradient(160deg, #fff 0%, #fff3f5 100%);
+  border-radius: 32rpx;
+  padding: 64rpx 48rpx 48rpx;
+  margin-top: 24rpx;
+  box-shadow: 0 16rpx 40rpx rgba(255, 120, 140, 0.2);
+  text-align: center;
+  box-sizing: border-box;
+}
+.tier {
+  display: inline-block;
+  background: #ffe3e8;
+  color: #ff5a72;
+  font-size: 30rpx;
+  font-weight: 600;
+  padding: 12rpx 32rpx;
+  border-radius: 999rpx;
+}
+.namelabel {
+  font-size: 28rpx;
+  color: #aaa;
+  margin-top: 48rpx;
+}
+.childname {
+  font-size: 96rpx;
+  font-weight: 800;
+  color: #333;
+  letter-spacing: 8rpx;
+  margin: 16rpx 0 40rpx;
+}
+.interp {
+  font-size: 30rpx;
+  line-height: 1.7;
+  color: #666;
+  text-align: left;
+  background: #fbf3f4;
+  border-radius: 20rpx;
+  padding: 28rpx 30rpx;
+}
+.brand {
+  margin-top: 40rpx;
+  font-size: 24rpx;
+  color: #d8c4c8;
+  letter-spacing: 4rpx;
+}
+
+.actions {
+  display: flex;
+  gap: 24rpx;
+  width: 100%;
+  margin-top: 56rpx;
+}
+.btn-ghost, .btn-share {
+  flex: 1;
+  line-height: 92rpx;
+  border-radius: 999rpx;
+  font-size: 32rpx;
+  font-weight: 600;
+}
+.btn-ghost {
+  background: #fff;
+  color: #ff5a72;
+  border: 2rpx solid #ff8e9c;
+}
+.btn-share {
+  background: linear-gradient(135deg, #ff6b81, #ff8e53);
+  color: #fff;
+}
+
+.restart {
+  margin-top: 40rpx;
+  font-size: 28rpx;
+  color: #b0a0a3;
+  text-decoration: underline;
+}

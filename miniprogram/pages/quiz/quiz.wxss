@@ -1,0 +1,34 @@
+.tip {
+  text-align: center;
+  font-size: 26rpx;
+  color: #b0a0a3;
+  margin: 8rpx 0 36rpx;
+}
+
+.qcard {
+  background: #fff;
+  border-radius: 24rpx;
+  padding: 36rpx 32rpx;
+  margin-bottom: 28rpx;
+  box-shadow: 0 6rpx 20rpx rgba(255, 150, 165, 0.12);
+}
+.qtitle {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 24rpx;
+}
+.opt {
+  background: #fbf3f4;
+  border-radius: 16rpx;
+  padding: 24rpx 28rpx;
+  font-size: 30rpx;
+  color: #555;
+  margin-bottom: 18rpx;
+  border: 2rpx solid transparent;
+}
+.opt-on {
+  background: #ffe9ec;
+  color: #ff5a72;
+  border-color: #ff8e9c;
+  font-weight: 600;
+}

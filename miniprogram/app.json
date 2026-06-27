@@ -1,12 +1,13 @@
 {
   "pages": [
-    "pages/index/index",
-    "pages/logs/logs"
+    "pages/home/home",
+    "pages/quiz/quiz",
+    "pages/result/result"
   ],
   "window": {
-    "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "Weixin",
-    "navigationBarBackgroundColor": "#ffffff"
+    "navigationBarTextStyle": "white",
+    "navigationBarTitleText": "孩子叫啥",
+    "navigationBarBackgroundColor": "#ff6b81"
   },
   "style": "v2",
   "componentFramework": "glass-easel",

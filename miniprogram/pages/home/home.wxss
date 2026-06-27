@@ -1,0 +1,81 @@
+.home {
+  display: flex;
+  flex-direction: column;
+}
+
+.hero {
+  text-align: center;
+  margin: 40rpx 0 56rpx;
+}
+.hero-emoji {
+  font-size: 110rpx;
+}
+.hero-title {
+  font-size: 52rpx;
+  font-weight: 700;
+  margin-top: 16rpx;
+  color: #ff5a72;
+}
+.hero-sub {
+  font-size: 26rpx;
+  color: #999;
+  margin-top: 12rpx;
+}
+
+.form {
+  background: #fff;
+  border-radius: 28rpx;
+  padding: 44rpx 40rpx;
+  box-shadow: 0 8rpx 30rpx rgba(255, 150, 165, 0.15);
+}
+
+.row {
+  display: flex;
+  gap: 20rpx;
+}
+.inp {
+  flex: 1;
+  background: #fbf3f4;
+  border-radius: 16rpx;
+  height: 92rpx;
+  padding: 0 28rpx;
+  font-size: 32rpx;
+}
+.inp-s {
+  flex: 0 0 140rpx;
+}
+
+.heart {
+  text-align: center;
+  font-size: 40rpx;
+  margin: 24rpx 0;
+}
+
+.pick {
+  margin-top: 40rpx;
+}
+.pick-label {
+  font-size: 28rpx;
+  color: #888;
+  margin-bottom: 20rpx;
+}
+.pick-opts {
+  display: flex;
+  gap: 20rpx;
+}
+.pk {
+  flex: 1;
+  text-align: center;
+  line-height: 80rpx;
+  border-radius: 16rpx;
+  background: #fbf3f4;
+  color: #888;
+  font-size: 28rpx;
+  border: 2rpx solid transparent;
+}
+.pk-on {
+  background: #ffe9ec;
+  color: #ff5a72;
+  border-color: #ff8e9c;
+  font-weight: 600;
+}

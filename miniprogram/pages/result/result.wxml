@@ -1,0 +1,16 @@
+<view class="page result">
+  <view class="card">
+    <view class="tier">{{result.tier.emoji}} {{result.tier.label}}</view>
+    <view class="namelabel">你俩的孩子叫</view>
+    <view class="childname">{{result.child_name}}</view>
+    <view class="interp">{{result.interpretation}}</view>
+    <view class="brand">—— 孩子叫啥 ——</view>
+  </view>
+
+  <view class="actions">
+    <button class="btn-ghost" bindtap="reroll">🎲 再抽一次</button>
+    <button class="btn-share" open-type="share">分享给朋友</button>
+  </view>
+
+  <view class="restart" bindtap="restart">换一对重新测</view>
+</view>
