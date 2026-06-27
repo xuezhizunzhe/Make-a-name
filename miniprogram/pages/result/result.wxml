@@ -12,5 +12,10 @@
     <button class="btn-share" open-type="share">分享给朋友</button>
   </view>
 
+  <button class="btn-save" bindtap="saveImage">📸 保存卡片，去朋友圈晒</button>
+
   <view class="restart" bindtap="restart">换一对重新测</view>
+
+  <!-- 离屏画布：用于生成可保存/可分享的图片卡片 -->
+  <canvas type="2d" id="cardCanvas" class="off-canvas" style="width:300px;height:420px;"></canvas>
 </view>
