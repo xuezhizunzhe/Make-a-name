@@ -15,6 +15,7 @@ import (
 
 	"makeaname/ark"
 	"makeaname/config"
+	"makeaname/model"
 	"makeaname/store"
 
 	"github.com/mozillazg/go-pinyin"
@@ -72,9 +73,82 @@ func main() {
 		genElegant(s, client, *n, *rounds)
 	case "rejudge":
 		genRejudge(s, client)
+	case "quip":
+		genQuip(s, client, *n)
 	default:
 		log.Fatalf("未知 type: %s", *typ)
 	}
+}
+
+// genQuip 为还没专属解读的搞怪名批量生成"梗解读"。
+func genQuip(s *store.Store, client *ark.Client, batchSize int) {
+	if batchSize <= 0 {
+		batchSize = 12
+	}
+	names, err := s.FunnyNamesWithoutQuip(0)
+	if err != nil {
+		log.Fatalf("查询失败: %v", err)
+	}
+	if len(names) == 0 {
+		log.Println("所有搞怪名都已有专属解读")
+		return
+	}
+	log.Printf("待写专属解读：%d 个", len(names))
+	done := 0
+	for i := 0; i < len(names); i += batchSize {
+		end := i + batchSize
+		if end > len(names) {
+			end = len(names)
+		}
+		batch := names[i:end]
+		out, err := client.Chat(quipPrompt(batch))
+		if err != nil {
+			log.Printf("批次失败: %v", err)
+			continue
+		}
+		qmap := map[string]string{}
+		for _, q := range parseQuipItems(out) {
+			qmap[strings.TrimSpace(q.Name)] = strings.TrimSpace(q.Quip)
+		}
+		for _, nm := range batch {
+			if q, ok := qmap[nm.FullName]; ok && q != "" {
+				if s.UpdateFunnyQuip(nm.ID, q) == nil {
+					done++
+				}
+			}
+		}
+		log.Printf("已处理 %d/%d，累计写入 %d", end, len(names), done)
+	}
+	log.Printf("=== 专属解读完成：共写入 %d 条 ===", done)
+}
+
+type quipItem struct {
+	Name string `json:"name"`
+	Quip string `json:"quip"`
+}
+
+func parseQuipItems(s string) []quipItem {
+	var items []quipItem
+	if err := json.Unmarshal([]byte(extractJSONArray(s)), &items); err != nil {
+		log.Printf("  解析 quip 失败: %.120s", s)
+		return nil
+	}
+	return items
+}
+
+func quipPrompt(batch []model.NameFunny) string {
+	var sb strings.Builder
+	for _, n := range batch {
+		sb.WriteString(fmt.Sprintf("- %s（%s）\n", n.FullName, n.Gag))
+	}
+	return fmt.Sprintf(`你是取名小程序的毒舌解说。下面是一批"孩子的名字"及它的梗/谐音出处。请为【每一个】名字写一句好笑、口语化、带梗的解读，用在结果页"孩子叫XX"的下面。
+要求：
+1. 每句 15-35 字，紧扣该名字的梗/谐音/出处抖个包袱，可调侃可吹捧。
+2. 有网感、接地气，但不低俗、不脏话、不涉政。
+3. 直接调侃这个"孩子"，如"恭喜喜提…""这娃天生…""建议从小…"。
+名字（含出处）：
+%s
+只返回 JSON 数组，不要解释、不要代码块标记：[{"name":"韩梦泪","quip":"恭喜喜提王者职业选手，出门自带名刀司命。"}]`, sb.String())
 }
 
 // genMeme 生成"撞名梗"名字：豆包生成 → AI 评委复审 → 入库。

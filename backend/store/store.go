@@ -183,6 +183,22 @@ func (s *Store) MemeFunnyNames() ([]model.NameFunny, error) {
 	return ns, err
 }
 
+// FunnyNamesWithoutQuip 取还没写专属解读的搞怪名（用于批量生成 quip）。
+func (s *Store) FunnyNamesWithoutQuip(limit int) ([]model.NameFunny, error) {
+	var ns []model.NameFunny
+	q := s.db.Where("enabled = ? AND (quip IS NULL OR quip = '')", true)
+	if limit > 0 {
+		q = q.Limit(limit)
+	}
+	err := q.Find(&ns).Error
+	return ns, err
+}
+
+// UpdateFunnyQuip 写入某条搞怪名的专属解读。
+func (s *Store) UpdateFunnyQuip(id uint, quip string) error {
+	return s.db.Model(&model.NameFunny{}).Where("id = ?", id).Update("quip", quip).Error
+}
+
 // DeleteFunnyNames 按全名批量删除谐音/梗名，返回删除条数。
 func (s *Store) DeleteFunnyNames(names []string) (int64, error) {
 	if len(names) == 0 {

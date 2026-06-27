@@ -90,12 +90,12 @@ func (e *Engine) Divine(in DivineInput) (*DivineResult, error) {
 	}
 
 	// 6. 抽名（带兜底）
-	var childName string
+	var childName, quip string
 	if style == 1 {
 		childName = e.pickElegant(childSurname)
 	} else {
-		childName = e.pickFunny(childSurname)
-		if childName == "" { // 该姓无谐音梗 → 兜底优美
+		childName, quip = e.pickFunny(childSurname)
+		if childName == "" { // 该姓无搞怪名 → 兜底优美
 			childName = e.pickElegant(childSurname)
 			style = 1
 		}
@@ -105,8 +105,13 @@ func (e *Engine) Divine(in DivineInput) (*DivineResult, error) {
 		style = 1
 	}
 
-	// 7. 渲染解读
-	interpretation := e.renderInterpret(tier.ID, style, childName, in)
+	// 7. 解读：搞怪名若有专属梗解读则优先用，否则回退通用模板
+	var interpretation string
+	if quip != "" {
+		interpretation = quip
+	} else {
+		interpretation = e.renderInterpret(tier.ID, style, childName, in)
+	}
 
 	return &DivineResult{
 		Tier:           tier,
@@ -137,11 +142,11 @@ func (e *Engine) pickElegant(surname string) string {
 	return surname + names[0].GivenName
 }
 
-// pickFunny 从某姓的谐音梗库加权随机抽一个全名。
-func (e *Engine) pickFunny(surname string) string {
+// pickFunny 从某姓的搞怪名库加权随机抽一个，返回(全名, 专属解读)。
+func (e *Engine) pickFunny(surname string) (string, string) {
 	names, err := e.s.FunnyNames(surname)
 	if err != nil || len(names) == 0 {
-		return ""
+		return "", ""
 	}
 	total := 0
 	for _, n := range names {
@@ -151,10 +156,10 @@ func (e *Engine) pickFunny(surname string) string {
 	for _, n := range names {
 		r -= weightOf(n.Weight)
 		if r < 0 {
-			return n.FullName
+			return n.FullName, n.Quip
 		}
 	}
-	return names[0].FullName
+	return names[0].FullName, names[0].Quip
 }
 
 // renderInterpret 选模板并替换占位符。

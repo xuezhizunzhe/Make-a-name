@@ -41,12 +41,13 @@ type NameElegant struct {
 	Enabled   bool   `gorm:"index"`
 }
 
-// NameFunny 谐音梗库（按姓索引）。
+// NameFunny 搞怪名库（谐音梗 + 梗名，按姓索引）。
 type NameFunny struct {
 	ID          uint   `gorm:"primaryKey"`
 	Surname     string `gorm:"size:8;index"`
 	FullName    string `gorm:"size:16"`
-	Gag         string `gorm:"size:200"` // 梗解释/出处
+	Gag         string `gorm:"size:200"` // 谐音原词 / 出处
+	Quip        string `gorm:"size:300"` // 专属梗解读（结果页展示，比通用模板更贴名字）
 	SafetyLevel int    // 1=安全 2=需内容审核
 	Weight      int
 	Enabled     bool `gorm:"index"`
