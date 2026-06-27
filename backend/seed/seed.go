@@ -263,5 +263,61 @@ func questionBank() []model.Question {
 			opt("细水长流", 8, 14, 0), opt("轰轰烈烈", 10, 4, 0),
 			opt("相爱相杀", 6, 0, 10), opt("这都能算爱？", 2, 0, 14),
 		}},
+		{Category: 1, Content: "你信奉的恋爱观？", IsBasic: false, SortOrder: 16, Enabled: true, Options: []model.QuestionOption{
+			opt("细水长流，陪伴最长情", 14, 10, 0), opt("宁缺毋滥，只等对的人", 10, 6, 0),
+			opt("及时行乐，开心就好", 6, 0, 6), opt("谈恋爱不如搞钱/搞抽象", 2, 0, 14),
+		}},
+		{Category: 3, Content: "约会买单你俩怎么处理？", IsBasic: false, SortOrder: 17, Enabled: true, Options: []model.QuestionOption{
+			opt("抢着付，互相宠", 14, 0, 0), opt("AA 清爽，谁都不亏", 10, 0, 0),
+			opt("谁提议谁请", 8, 0, 4), opt("用券薅羊毛，省钱才是真爱", 6, 0, 10),
+		}},
+		{Category: 2, Content: "TA 睡着的样子？", IsBasic: false, SortOrder: 18, Enabled: true, Options: []model.QuestionOption{
+			opt("安安静静像个天使", 10, 10, 0), opt("雷打不动睡得香", 10, 0, 0),
+			opt("打呼磨牙抢被子三件套", 6, 0, 12), opt("横七竖八占满整张床", 5, 0, 10),
+		}},
+		{Category: 3, Content: "关于未来，你俩聊到哪了？", IsBasic: false, SortOrder: 19, Enabled: true, Options: []model.QuestionOption{
+			opt("已经在认真一起规划了", 16, 6, 0), opt("偶尔聊聊，顺其自然", 10, 0, 0),
+			opt("走一步看一步", 6, 0, 0), opt("未来？先把今天的饭点了", 4, 0, 12),
+		}},
+		{Category: 1, Content: "你的朋友圈画风？", IsBasic: false, SortOrder: 20, Enabled: true, Options: []model.QuestionOption{
+			opt("文艺细腻，偶尔写两句诗", 0, 15, 0), opt("记录生活，岁月静好", 8, 6, 0),
+			opt("三天可见，神秘", 5, 0, 6), opt("全是抽象梗和表情包", 0, 0, 14),
+		}},
+		{Category: 2, Content: "TA 穿越回古代会是？", IsBasic: false, SortOrder: 21, Enabled: true, Options: []model.QuestionOption{
+			opt("温文尔雅的书生/才女", 8, 14, 0), opt("仗剑走天涯的侠客", 8, 4, 0),
+			opt("街头说书的活宝", 4, 0, 12), opt("混吃等死的纨绔", 3, 0, 12),
+		}},
+		{Category: 3, Content: "突然停电，你俩第一反应？", IsBasic: false, SortOrder: 22, Enabled: true, Options: []model.QuestionOption{
+			opt("点上蜡烛聊聊天，挺浪漫", 14, 8, 0), opt("默契地都去找充电宝", 12, 0, 0),
+			opt("一个找蜡烛、一个在喊「鬼啊」", 6, 0, 10), opt("各刷各手机直到没电", 4, 0, 8),
+		}},
+		{Category: 1, Content: "你最大的恋爱缺点？", IsBasic: false, SortOrder: 23, Enabled: true, Options: []model.QuestionOption{
+			opt("太黏人，有点缺安全感", 8, 4, 0), opt("嘴硬，不会服软", 6, 0, 6),
+			opt("懒，纪念日全靠对方记", 5, 0, 8), opt("没缺点，缺点是太完美", 4, 0, 14),
+		}},
+		{Category: 2, Content: "TA 记得你的重要日子吗？", IsBasic: false, SortOrder: 24, Enabled: true, Options: []model.QuestionOption{
+			opt("全都记得，仪式感拉满", 16, 5, 0), opt("大节日记得，小的会忘", 10, 0, 0),
+			opt("得靠我疯狂暗示", 6, 0, 6), opt("记得住才怪，但人是真好", 6, 0, 10),
+		}},
+		{Category: 3, Content: "一起旅行，你俩是？", IsBasic: false, SortOrder: 25, Enabled: true, Options: []model.QuestionOption{
+			opt("攻略做满，配合默契", 14, 4, 0), opt("我规划 TA 跟，分工明确", 12, 0, 0),
+			opt("走到哪算哪，随性", 8, 0, 4), opt("大概率在景点门口吵起来", 4, 0, 12),
+		}},
+		{Category: 2, Content: "你给 TA 起的外号会是？", IsBasic: false, SortOrder: 26, Enabled: true, Options: []model.QuestionOption{
+			opt("带「宝/亲爱的」的甜称呼", 12, 0, 0), opt("一个只有你俩懂的怪外号", 10, 0, 6),
+			opt("TA 名字的谐音梗", 8, 0, 8), opt("猪猪/笨蛋/二货之类", 6, 0, 10),
+		}},
+		{Category: 3, Content: "如果你俩组队打游戏？", IsBasic: false, SortOrder: 27, Enabled: true, Options: []model.QuestionOption{
+			opt("配合无间，双排上分", 14, 0, 0), opt("一个带一个，互相罩着", 12, 0, 0),
+			opt("边打边吵但还挺香", 8, 0, 8), opt("互坑互骂，友尽现场", 3, 0, 14),
+		}},
+		{Category: 1, Content: "你表达爱的方式？", IsBasic: false, SortOrder: 28, Enabled: true, Options: []model.QuestionOption{
+			opt("写下来，情书/小作文", 8, 14, 0), opt("直接说出口，大方", 12, 0, 0),
+			opt("行动派，默默做事", 12, 4, 0), opt("发疯文学/夺命连环 call", 6, 0, 12),
+		}},
+		{Category: 3, Content: "TA 吃醋时会？", IsBasic: false, SortOrder: 29, Enabled: true, Options: []model.QuestionOption{
+			opt("直接说，沟通到位", 14, 0, 0), opt("假装没事但脸上写满了", 10, 0, 6),
+			opt("阴阳怪气一整天", 5, 0, 10), opt("吃醋？TA 巴不得我多社交", 6, 0, 6),
+		}},
 	}
 }
