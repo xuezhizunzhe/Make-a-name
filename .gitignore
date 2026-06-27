@@ -16,8 +16,9 @@ backend/main
 *.log
 /tmp/
 
-# 本地私密配置
+# 本地私密配置（含真实密钥，仅本地保留）
 backend/.env
+backend/.env.example
 miniprogram/project.private.config.json
 
 # 设计/需求文档（仅本地保留，不入仓库）
