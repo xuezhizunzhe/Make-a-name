@@ -21,8 +21,8 @@ type Config struct {
 // Load 读取配置。
 func Load() *Config {
 	return &Config{
-		Port:        env("PORT", "8080"),
-		MySQLDSN:    env("MYSQL_DSN", "root:root@tcp(127.0.0.1:3306)/make_a_name?charset=utf8mb4&parseTime=True&loc=Local"),
+		Port:        env("PORT", "8090"),
+		MySQLDSN:    env("MYSQL_DSN", "root:1234@tcp(127.0.0.1:3306)/make_a_name?charset=utf8mb4&parseTime=True&loc=Local"),
 		RedisAddr:   env("REDIS_ADDR", "127.0.0.1:6379"),
 		RedisPass:   env("REDIS_PASS", ""),
 		WxAppID:     env("WX_APPID", ""),
