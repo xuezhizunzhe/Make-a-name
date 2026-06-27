@@ -1,0 +1,150 @@
+// Package store 负责所有数据库读写（MySQL / GORM）。
+package store
+
+import (
+	"makeaname/model"
+
+	"gorm.io/driver/mysql"
+	"gorm.io/gorm"
+)
+
+// Store 数据库读写层。
+type Store struct {
+	db *gorm.DB
+}
+
+// New 连接 MySQL 并自动建表。
+func New(dsn string) (*Store, error) {
+	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	if err != nil {
+		return nil, err
+	}
+	return NewWithDB(db)
+}
+
+// NewWithDB 用已有连接构造 Store 并建表（供测试用内存库注入）。
+func NewWithDB(db *gorm.DB) (*Store, error) {
+	if err := db.AutoMigrate(
+		&model.Question{}, &model.QuestionOption{},
+		&model.NameElegant{}, &model.NameFunny{}, &model.CharScore{},
+		&model.Tier{}, &model.InterpretTemplate{}, &model.SysConfig{},
+		&model.User{}, &model.ResultRecord{}, &model.NameHot{},
+	); err != nil {
+		return nil, err
+	}
+	return &Store{db: db}, nil
+}
+
+// DB 暴露底层连接（供 seed 使用）。
+func (s *Store) DB() *gorm.DB { return s.db }
+
+// GetOrCreateUser 按 openid 取或建用户。
+func (s *Store) GetOrCreateUser(openID string) (*model.User, error) {
+	var u model.User
+	err := s.db.Where("open_id = ?", openID).First(&u).Error
+	if err == gorm.ErrRecordNotFound {
+		u = model.User{OpenID: openID}
+		if err := s.db.Create(&u).Error; err != nil {
+			return nil, err
+		}
+		return &u, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &u, nil
+}
+
+// ListQuestions 拉题库（含启用的选项）。onlyBasic=true 仅返回基础题。
+func (s *Store) ListQuestions(onlyBasic bool) ([]model.Question, error) {
+	q := s.db.Where("enabled = ?", true)
+	if onlyBasic {
+		q = q.Where("is_basic = ?", true)
+	}
+	var qs []model.Question
+	err := q.Order("sort_order asc").
+		Preload("Options", "enabled = ?", true).
+		Find(&qs).Error
+	return qs, err
+}
+
+// OptionsByIDs 按 id 批量取选项（用于评分）。
+func (s *Store) OptionsByIDs(ids []uint) ([]model.QuestionOption, error) {
+	var opts []model.QuestionOption
+	if len(ids) == 0 {
+		return opts, nil
+	}
+	err := s.db.Where("id IN ?", ids).Find(&opts).Error
+	return opts, err
+}
+
+// CharScores 批量取用字诗意分。
+func (s *Store) CharScores(chars []string) (map[string]int, error) {
+	m := map[string]int{}
+	if len(chars) == 0 {
+		return m, nil
+	}
+	var cs []model.CharScore
+	if err := s.db.Where("ch IN ?", chars).Find(&cs).Error; err != nil {
+		return nil, err
+	}
+	for _, c := range cs {
+		m[c.Ch] = c.Score
+	}
+	return m, nil
+}
+
+// TierByScore 按契合分落档位。
+func (s *Store) TierByScore(score int) (*model.Tier, error) {
+	var t model.Tier
+	err := s.db.Where("min_score <= ? AND max_score >= ?", score, score).
+		Order("sort_order asc").First(&t).Error
+	if err != nil {
+		return nil, err
+	}
+	return &t, nil
+}
+
+// ElegantNames 取优美名池（rarity=0 表示全部）。
+func (s *Store) ElegantNames(rarity int) ([]model.NameElegant, error) {
+	q := s.db.Where("enabled = ?", true)
+	if rarity > 0 {
+		q = q.Where("rarity = ?", rarity)
+	}
+	var ns []model.NameElegant
+	err := q.Find(&ns).Error
+	return ns, err
+}
+
+// FunnyNames 取某个姓的谐音梗名。
+func (s *Store) FunnyNames(surname string) ([]model.NameFunny, error) {
+	var ns []model.NameFunny
+	err := s.db.Where("enabled = ? AND surname = ?", true, surname).Find(&ns).Error
+	return ns, err
+}
+
+// Templates 取某档位某风格的解读模板。
+func (s *Store) Templates(tierID uint, style int) ([]model.InterpretTemplate, error) {
+	var ts []model.InterpretTemplate
+	err := s.db.Where("enabled = ? AND tier_id = ? AND style = ?", true, tierID, style).Find(&ts).Error
+	return ts, err
+}
+
+// SaveRecord 保存一次测算记录。
+func (s *Store) SaveRecord(r *model.ResultRecord) error {
+	return s.db.Create(r).Error
+}
+
+// IncrDraw 抽中计数 +1（热门统计）。
+func (s *Store) IncrDraw(childName string) {
+	s.db.Exec(`INSERT INTO name_hots (child_name, draw_count, share_count) VALUES (?, 1, 0)
+		ON DUPLICATE KEY UPDATE draw_count = draw_count + 1`, childName)
+}
+
+// History 用户历史测算记录。
+func (s *Store) History(userID uint, limit int) ([]model.ResultRecord, error) {
+	var rs []model.ResultRecord
+	err := s.db.Where("user_id = ?", userID).
+		Order("id desc").Limit(limit).Find(&rs).Error
+	return rs, err
+}

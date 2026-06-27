@@ -1,0 +1,24 @@
+# macOS
+.DS_Store
+
+# IDE
+.idea/
+.vscode/
+
+# Go 编译产物
+backend/makeaname
+backend/main
+*.exe
+*.test
+*.out
+
+# 日志/临时
+*.log
+/tmp/
+
+# 本地私密配置
+backend/.env
+miniprogram/project.private.config.json
+
+# 设计/需求文档（仅本地保留，不入仓库）
+/*.md
