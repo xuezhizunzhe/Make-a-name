@@ -27,11 +27,12 @@ func seedStructural(db *gorm.DB) error {
 		return nil
 	}
 
+	// 阈值为"契合百分比"（0-100，归一化后不受题量影响）
 	tiers := []model.Tier{
-		{Label: "天作之合·神仙眷侣", Emoji: "💍", MinScore: 50, MaxScore: 9999, JudgeText: "教科书级的般配", ElegantRatio: 90, SsrBonus: 10, SortOrder: 1},
-		{Label: "佳偶天成", Emoji: "✨", MinScore: 35, MaxScore: 49, JudgeText: "互补又合拍", ElegantRatio: 70, SsrBonus: 8, SortOrder: 2},
-		{Label: "欢喜冤家", Emoji: "😅", MinScore: 18, MaxScore: 34, JudgeText: "天天斗嘴但分不开", ElegantRatio: 35, SsrBonus: 6, SortOrder: 3},
-		{Label: "大型车祸现场", Emoji: "🚗", MinScore: -9999, MaxScore: 17, JudgeText: "建议你俩各回各家", ElegantRatio: 10, SsrBonus: 3, SortOrder: 4},
+		{Label: "天作之合·神仙眷侣", Emoji: "💍", MinScore: 75, MaxScore: 9999, JudgeText: "教科书级的般配", ElegantRatio: 90, SsrBonus: 10, SortOrder: 1},
+		{Label: "佳偶天成", Emoji: "✨", MinScore: 52, MaxScore: 74, JudgeText: "互补又合拍", ElegantRatio: 70, SsrBonus: 8, SortOrder: 2},
+		{Label: "欢喜冤家", Emoji: "😅", MinScore: 30, MaxScore: 51, JudgeText: "天天斗嘴但分不开", ElegantRatio: 35, SsrBonus: 6, SortOrder: 3},
+		{Label: "大型车祸现场", Emoji: "🚗", MinScore: -9999, MaxScore: 29, JudgeText: "建议你俩各回各家", ElegantRatio: 10, SsrBonus: 3, SortOrder: 4},
 	}
 	if err := db.Create(&tiers).Error; err != nil {
 		return err

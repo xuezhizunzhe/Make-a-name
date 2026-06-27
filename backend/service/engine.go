@@ -55,21 +55,37 @@ func (e *Engine) Divine(in DivineInput) (*DivineResult, error) {
 		return nil, err
 	}
 	sumMatch, sumPoetic, sumFunny := 0, 0, 0
+	qidSet := map[uint]bool{}
 	for _, o := range opts {
 		sumMatch += o.ScoreMatch
 		sumPoetic += o.ScorePoetic
 		sumFunny += o.ScoreFunny
+		qidSet[o.QuestionID] = true
 	}
 
-	// 3. 契合总分 → 档位
-	matchTotal := sumMatch
-	tier, err := e.s.TierByScore(matchTotal)
+	// 3. 契合分归一化为百分比（不受题量影响），再落档位
+	qids := make([]uint, 0, len(qidSet))
+	for id := range qidSet {
+		qids = append(qids, id)
+	}
+	maxByQ, _ := e.s.MaxMatchByQuestion(qids)
+	maxMatch := 0
+	for _, v := range maxByQ {
+		maxMatch += v
+	}
+	matchPct := 50
+	if maxMatch > 0 {
+		matchPct = sumMatch * 100 / maxMatch
+	}
+	tier, err := e.s.TierByScore(matchPct)
 	if err != nil {
 		return nil, err
 	}
 
-	// 4. 决定名字池：档位默认优美比例 + 诗意/搞怪微调
-	eRatio := clamp(tier.ElegantRatio+(poeticBase+sumPoetic-sumFunny), 0, 100)
+	// 4. 决定名字池：档位默认优美比例 + 诗意/搞怪微调（钳制幅度，避免题量放大）
+	adj := poeticBase + sumPoetic - sumFunny
+	adj = clamp(adj, -25, 25)
+	eRatio := clamp(tier.ElegantRatio+adj, 0, 100)
 	useElegant := rand.Intn(100) < eRatio
 	if !useElegant && rand.Intn(100) < tier.SsrBonus { // 逆袭彩蛋
 		useElegant = true
@@ -118,7 +134,7 @@ func (e *Engine) Divine(in DivineInput) (*DivineResult, error) {
 		ChildName:      childName,
 		Style:          style,
 		Interpretation: interpretation,
-		MatchScore:     matchTotal,
+		MatchScore:     matchPct,
 	}, nil
 }
 

@@ -1,14 +1,15 @@
 <view class="page quiz">
-  <view class="tip">凭直觉答，越真实越准 ✨</view>
-
-  <view class="qcard" wx:for="{{questions}}" wx:key="id" wx:for-item="q">
-    <view class="qtitle">{{index + 1}}. {{q.content}}</view>
-    <view
-      class="opt {{selected[q.id] === opt.id ? 'opt-on' : ''}}"
-      wx:for="{{q.options}}" wx:key="id" wx:for-item="opt"
-      data-qid="{{q.id}}" data-oid="{{opt.id}}" bindtap="choose"
-    >{{opt.content}}</view>
+  <view class="progress">
+    <view class="bar"><view class="bar-fill" style="width:{{(index)*100/total}}%"></view></view>
+    <view class="ptext">{{index + 1}} / {{total}}</view>
   </view>
 
-  <button class="btn-primary" bindtap="submit">看看我们的孩子叫啥 →</button>
+  <view class="qwrap {{anim}}" wx:if="{{current}}">
+    <view class="qtitle">{{current.content}}</view>
+    <view
+      class="opt {{selectedOid === opt.id ? 'opt-on' : ''}}"
+      wx:for="{{current.options}}" wx:key="id" wx:for-item="opt"
+      data-oid="{{opt.id}}" bindtap="choose"
+    >{{opt.content}}</view>
+  </view>
 </view>

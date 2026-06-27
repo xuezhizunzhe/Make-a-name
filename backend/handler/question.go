@@ -18,7 +18,7 @@ func (h *Handler) Questions(c *gin.Context) {
 	if c.Query("scope") == "full" {
 		qs, err = h.Store.ListQuestions(false)
 	} else {
-		qs, err = h.Store.RandomQuestions(5)
+		qs, err = h.Store.RandomQuestions(10)
 	}
 	if err != nil {
 		c.JSON(http.StatusOK, gin.H{"code": 1, "msg": "服务异常"})

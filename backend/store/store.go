@@ -109,6 +109,27 @@ func (s *Store) CharScores(chars []string) (map[string]int, error) {
 	return m, nil
 }
 
+// MaxMatchByQuestion 返回各题的最高契合分（用于把契合分归一化为百分比，不受题量影响）。
+func (s *Store) MaxMatchByQuestion(questionIDs []uint) (map[uint]int, error) {
+	m := map[uint]int{}
+	if len(questionIDs) == 0 {
+		return m, nil
+	}
+	type row struct {
+		QuestionID uint
+		MaxM       int
+	}
+	var rows []row
+	err := s.db.Model(&model.QuestionOption{}).
+		Select("question_id, MAX(score_match) as max_m").
+		Where("question_id IN ?", questionIDs).
+		Group("question_id").Scan(&rows).Error
+	for _, r := range rows {
+		m[r.QuestionID] = r.MaxM
+	}
+	return m, err
+}
+
 // TierByScore 按契合分落档位。
 func (s *Store) TierByScore(score int) (*model.Tier, error) {
 	var t model.Tier

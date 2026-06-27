@@ -55,8 +55,8 @@ func TestDivine_天作之合(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.MatchScore != 50 {
-		t.Errorf("契合分应为 50，实际 %d", res.MatchScore)
+	if res.MatchScore != 83 { // 50/60 → 83%
+		t.Errorf("契合百分比应为 83，实际 %d", res.MatchScore)
 	}
 	if res.Tier.Label != "天作之合·神仙眷侣" {
 		t.Errorf("档位应为天作之合，实际 %q", res.Tier.Label)
@@ -86,8 +86,8 @@ func TestDivine_大型车祸(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if res.MatchScore != 17 {
-		t.Errorf("契合分应为 17，实际 %d", res.MatchScore)
+	if res.MatchScore != 28 { // 17/60 → 28%
+		t.Errorf("契合百分比应为 28，实际 %d", res.MatchScore)
 	}
 	if res.Tier.Label != "大型车祸现场" {
 		t.Errorf("档位应为大型车祸现场，实际 %q", res.Tier.Label)
