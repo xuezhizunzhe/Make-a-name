@@ -101,12 +101,16 @@ func genFunny(s *store.Store, client *ark.Client, surnames []string, n int) {
 	log.Printf("=== 谐音梗完成：共生成 %d，自动拒收 %d，新增入库 %d ===", total, filtered, added)
 }
 
-// homophoneClose 判断"姓"与"谐音原词首字"的读音是否接近（去声调比对拼音）。
+// homophoneClose 判断是否构成谐音替换：姓与谐音原词首字「同音」但「不同字」。
+// 同字（如 万→万）说明只是真实词语、并非谐音梗，拒收。
 func homophoneClose(surname, gag string) bool {
 	sr := []rune(surname)
 	gr := []rune(gag)
 	if len(sr) == 0 || len(gr) == 0 {
 		return false
+	}
+	if sr[0] == gr[0] {
+		return false // 同字 → 不是谐音
 	}
 	a := toneless(sr[0])
 	b := toneless(gr[0])
