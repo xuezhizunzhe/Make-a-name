@@ -156,6 +156,24 @@ func (s *Store) IncrDraw(childName string) {
 		ON DUPLICATE KEY UPDATE draw_count = draw_count + 1`, childName)
 }
 
+// AddFunnyName 插入一个谐音梗名（按全名去重），返回是否新插入。
+func (s *Store) AddFunnyName(surname, fullName, gag string) (bool, error) {
+	var existing model.NameFunny
+	res := s.db.Where(model.NameFunny{FullName: fullName}).
+		Attrs(model.NameFunny{Surname: surname, FullName: fullName, Gag: gag, SafetyLevel: 1, Weight: 10, Enabled: true}).
+		FirstOrCreate(&existing)
+	return res.RowsAffected > 0, res.Error
+}
+
+// AddElegantName 插入一个优美名（按给名去重），返回是否新插入。
+func (s *Store) AddElegantName(givenName, gag string) (bool, error) {
+	var existing model.NameElegant
+	res := s.db.Where(model.NameElegant{GivenName: givenName}).
+		Attrs(model.NameElegant{GivenName: givenName, Rarity: 1, GenderTag: 0, Weight: 10, Enabled: true}).
+		FirstOrCreate(&existing)
+	return res.RowsAffected > 0, res.Error
+}
+
 // History 用户历史测算记录。
 func (s *Store) History(userID uint, limit int) ([]model.ResultRecord, error) {
 	var rs []model.ResultRecord
