@@ -27,6 +27,12 @@ var defaultSurnames = []string{
 	"孟", "秦", "侯", "雷", "段", "贺", "孔", "文", "龙", "万",
 }
 
+// 梗名模式默认姓：这些姓有较多"撞名"游戏角色/历史名人/体育明星
+var defaultMemeSurnames = []string{
+	"李", "孙", "王", "张", "刘", "曹", "周", "赵", "关", "黄",
+	"马", "钟", "胡", "甘", "雷", "姚", "林", "贾", "诸葛", "司马",
+}
+
 type genItem struct {
 	Name string `json:"name"`
 	Gag  string `json:"gag"`
@@ -56,11 +62,46 @@ func main() {
 			surnames = splitClean(*surnamesArg)
 		}
 		genFunny(s, client, surnames, *n)
+	case "meme":
+		surnames := defaultMemeSurnames
+		if *surnamesArg != "" {
+			surnames = splitClean(*surnamesArg)
+		}
+		genMeme(s, client, surnames, *n)
 	case "elegant":
 		genElegant(s, client, *n, *rounds)
 	default:
 		log.Fatalf("未知 type: %s", *typ)
 	}
+}
+
+// genMeme 生成"撞名梗"名字（游戏角色/历史名人/体育明星等），不走拼音闸门，需人工把关。
+func genMeme(s *store.Store, client *ark.Client, surnames []string, n int) {
+	total, added := 0, 0
+	for _, sn := range surnames {
+		out, err := client.Chat(memePrompt(sn, n))
+		if err != nil {
+			log.Printf("姓「%s」生成失败: %v", sn, err)
+			continue
+		}
+		items := parseItems(out)
+		ins := 0
+		for _, it := range items {
+			name := strings.TrimSpace(it.Name)
+			if name == "" || !strings.HasPrefix(name, sn) {
+				continue
+			}
+			ok, err := s.AddFunnyName(sn, name, strings.TrimSpace(it.Gag))
+			if err != nil || !ok {
+				continue
+			}
+			ins++
+		}
+		total += len(items)
+		added += ins
+		log.Printf("姓「%s」梗名：生成 %d，新增入库 %d", sn, len(items), ins)
+	}
+	log.Printf("=== 梗名完成：共生成 %d，新增入库 %d（建议人工抽查）===", total, added)
 }
 
 func genFunny(s *store.Store, client *ark.Client, surnames []string, n int) {
@@ -171,14 +212,26 @@ func funnyPrompt(surname string, n int) string {
 [{"name":"%s所谓","gag":"无所谓"}]`, surname, n, surname, n, surname, surname)
 }
 
+func memePrompt(surname string, n int) string {
+	return fmt.Sprintf(`你是网络文化达人。请为姓「%s」想出【最多】%d 个"撞名梗"名字——孩子姓「%s」，名字恰好撞上大家熟悉的人物/角色，让人会心一笑"哈哈孩子叫这个"。
+来源可以是：游戏角色（原神/英雄联盟/王者荣耀）、历史或三国名人、影视角色、体育明星、经典网络梗。
+要求：
+1. 名字必须以「%s」开头，整体是大家【耳熟能详】的人物/角色/梗。
+2. 优先用【经久不衰】的经典（如李白、孙悟空、钟离、姚明），少用可能很快过气的当下热梗。
+3. 干净，不低俗、不恶意影射或抹黑真人。
+4. 想不出贴切的就少给几个，宁缺毋滥。
+5. 每个配一句说明它出自哪（如"王者荣耀英雄""原神角色""三国名将""NBA球星"）。
+只返回 JSON 数组，不要解释、不要代码块标记，格式严格如下：
+[{"name":"李白","gag":"王者荣耀英雄 / 唐代诗人"}]`, surname, n, surname, surname)
+}
+
 func elegantPrompt(n int) string {
-	return fmt.Sprintf(`你是中文起名大师。请生成 %d 个有诗意、优美、适合当"名"（不含姓）的名字。
+	return fmt.Sprintf(`你是中文起名大师。请生成 %d 个好听、适合当"名"（不含姓）的名字，风格【一半古典诗意、一半现代流行好听】。
 要求：
 1. 每个 1 到 2 个汉字；
-2. 有出处或美好寓意，气质温润大气；
-3. 不土气、不烂俗、不要大众烂大街的名字；
-4. 男女通用优先；
-5. 干净得体。
+2. 古典款有出处/诗意（如清辞、知许、霁月）；现代款是当下流行又不土的好名（如沐宸、一诺、芮、屿）；
+3. 都要干净大气、不烂俗、不撞大众烂名；
+4. 男女通用优先。
 每个配一句简短寓意。只返回 JSON 数组，不要解释、不要代码块标记，格式严格如下：
 [{"name":"清辞","gag":"清如辞赋，温润有节"}]`, n)
 }

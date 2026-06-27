@@ -319,5 +319,22 @@ func questionBank() []model.Question {
 			opt("直接说，沟通到位", 14, 0, 0), opt("假装没事但脸上写满了", 10, 0, 6),
 			opt("阴阳怪气一整天", 5, 0, 10), opt("吃醋？TA 巴不得我多社交", 6, 0, 6),
 		}},
+		// —— 无厘头题（随机抽到时调节奏，制造惊喜）——
+		{Category: 3, Content: "突然问一句：你玩原神吗？", IsBasic: false, SortOrder: 30, Enabled: true, Options: []model.QuestionOption{
+			opt("玩！原神启动！", 8, 0, 10), opt("早卸载了，浪费青春", 6, 0, 8),
+			opt("不玩原神，我俩玩别的（暧昧）", 12, 0, 6), opt("这跟取名有啥关系？？", 6, 0, 12),
+		}},
+		{Category: 1, Content: "如果你俩有个出场 BGM，会是？", IsBasic: false, SortOrder: 31, Enabled: true, Options: []model.QuestionOption{
+			opt("舒缓的钢琴曲，岁月静好", 10, 12, 0), opt("甜甜的偶像剧 OST", 10, 0, 0),
+			opt("最炫民族风 / 社会摇", 5, 0, 12), opt("葬礼进行曲（懂的都懂）", 3, 0, 12),
+		}},
+		{Category: 2, Content: "深夜两点，TA 突然发消息最可能是？", IsBasic: false, SortOrder: 32, Enabled: true, Options: []model.QuestionOption{
+			opt("睡不着，想你了", 14, 6, 0), opt("分享一个无聊到爆的梗", 8, 0, 8),
+			opt("「在吗」然后就没了", 6, 0, 8), opt("队友呢？上号！", 4, 0, 12),
+		}},
+		{Category: 3, Content: "送命题：你俩谁的颜值更能打？", IsBasic: false, SortOrder: 33, Enabled: true, Options: []model.QuestionOption{
+			opt("半斤八两，般配", 12, 0, 0), opt("当然是我（自信）", 6, 0, 8),
+			opt("必须是 TA，我高攀了", 10, 0, 6), opt("我俩主打一个内在美", 6, 0, 12),
+		}},
 	}
 }
